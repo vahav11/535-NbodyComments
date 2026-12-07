@@ -2,15 +2,14 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-A 3D N-body simulation project developed to explore C++, OpenGL graphics, CPU and GPU parallel programming techniques (OpenMP & Compute Shaders). It simulates particle interactions (e.g., gravitational) using various algorithms from brute-force to Barnes-Hut, allowing for performance comparisons.
+A modified copy of a Physics simulation made by MarcVivas and those who helped them. here is a link to orignal repo 
+https://github.com/MarcVivas/N-body/tree/main/src. This version was made for Distributed Systems class and the 
+new version we added was version 8
 
-![Simulation Showcase](media/overview.gif)
-*Demonstration of a simulation run with 37.000 particles*
+
+
 
 ## Overview
-![Overview](media/overview.gif)
-![Overview](media/37000.gif)
-![Overview](media/system.png)
 
 
 ## Table of contents
@@ -54,8 +53,12 @@ You need to have installed:
 - `xorg-dev`
 - `cmake`
 - `make`
+- mpi and openmp also just google how to do it 
 
 #### Run the program 
+you want the build folder to be in the same folder as the code it should be on the highest level so same directory
+as the CMakelist.txt and the src folder and read me. 
+
 This command will create a new directory titled `build` and change the location to it.
 ```bash
 mkdir build && cd build
@@ -64,17 +67,25 @@ Build a `Makefile` using `cmake`.
 ```bash
 cmake ..
 ```
+the cmake command didnt work for me because this repos cmake is to out of date so I used this (if there is a typo just act chat gpt or something to fix it
+```bash
+cmake -DCMAKE_POLICY_VERSION_MINIMUM=3.5..
+```
 Compile the program using the `Makefile`.
 ```bash
-make
+cmake --build . -j$(nproc)
 ```
-Run the compiled program.
+Run the compiled program. this tells how many threads of OMP and np tells how many ranks exist for mpi 
 ```bash
-./N-body
+OMP_NUM_THREADS=4 mpirun -np 1./N-body - v 8
 ```
 
+DISCLAIMER
+IDK how to make this work on windows im on linux you gotta figure this out for yourself
+
+
 ### Windows
-#### Previous requirements
+#### Previous requirements 
 - `git`
 - `cmake`
 - `OpenMP`
