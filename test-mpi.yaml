@@ -1,0 +1,69 @@
+apiVersion: kubeflow.org/v2beta1
+kind: MPIJob
+metadata:
+  name: test-run
+spec:
+  slotsPerWorker: 1
+  sshAuthMountPath: /home/mpi/.ssh
+  runPolicy:
+    cleanPodPolicy: Running
+  mpiReplicaSpecs:
+    Launcher:
+      replicas: 1
+      template:
+        spec:
+          securityContext:
+            runAsUser: 1001
+            runAsGroup: 1001
+          containers:
+            - image: comp535-nbody:1.0
+              name: mpi-launcher
+              imagePullPolicy: Never
+              env:
+                - name: OMP_NUM_THREADS
+                  value: "1"
+              command:
+                - mpirun
+                - -x
+                - OMP_NUM_THREADS
+                - --mca
+#                - --allow-run-as-root
+                - plm_rsh_args
+                - "-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null"
+                - -np
+                - "5"
+                - /app/N-body
+              volumeMounts:
+                - name: storage
+                  mountPath: /results
+          volumes:
+            - name: storage
+              hostPath:
+                path: /tmp/results
+                type: DirectoryOrCreate
+    Worker:
+      replicas: 5
+      template:
+        spec:
+          securityContext:
+            runAsUser: 1001
+            runAsGroup: 1001
+          containers:
+            - image: comp535-nbody:1.0
+              name: mpi-worker
+              imagePullPolicy: Never
+              env:
+                - name: OMP_NUM_THREADS
+                  value: "1"
+              resources:
+                limits:
+                  cpu: "1"
+                  memory: "1Gi"
+              volumeMounts:
+                - name: storage
+                  mountPath: /results
+          volumes:
+            - name: storage
+              hostPath:
+                path: /tmp/results
+                type: DirectoryOrCreate

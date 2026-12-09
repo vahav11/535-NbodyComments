@@ -189,6 +189,36 @@ This is how you can use the `-f` argument:
 ./N-body -f path/to/file
 ````
 
+## Minikube set up
+Install docker, kubectl and minikube to run the kubernetes node
+
+Start minikube:
+````bash
+minikube start
+````
+
+Add mpi-operator for mpi compatibility:
+````bash
+kubectl apply --server-side -f https://raw.githubusercontent.com/kubeflow/mpi-operator/v0.8.2/deploy/v2beta1/mpi-operator.yaml
+````
+
+Verify CRD and controller pod are ready:
+````bash
+kubectl get crd mpijobs.kubeflow.org
+kubectl get pods -n mpi-operator
+````
+
+Build the image in minikube:
+````bash
+minikube image build -t comp535-Nbody:1.0 .
+````
+
+Run the pods:
+````bash
+kubectl apply -f test-mpi.yaml
+````
+
+
 ## Program structure
 Here you can see the class diagram. It should be relativley easy to add new initializations and versions.  
 
