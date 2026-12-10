@@ -33,7 +33,10 @@ protected:
 	std::unique_ptr<ParticleDrawer> particleDrawer;
     std::unique_ptr<ParticleSystem> particleSystem;
     GLsync gSync = nullptr;
-
+    
+    unsigned long stepCount = 0;
+    void saveCheckpoint();
+    
     void lockParticlesBuffer();
     void waitParticlesBuffer();
 
