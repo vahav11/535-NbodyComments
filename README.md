@@ -40,7 +40,54 @@ new version we added was version 8
 | D              | Decrease bloom intensity                 |
 | Q              | Enable/disable point size                |
 
-## How to run the project
+## How to run project on Minikube set up
+Install docker, kubectl and minikube to run the kubernetes node
+
+Start minikube:
+````bash
+minikube start
+````
+
+Add mpi-operator for mpi compatibility:
+````bash
+kubectl apply --server-side -f https://raw.githubusercontent.com/kubeflow/mpi-operator/v0.8.2/deploy/v2beta1/mpi-operator.yaml
+````
+
+Verify CRD and controller pod are ready:
+````bash
+kubectl get crd mpijobs.kubeflow.org
+kubectl get pods -n mpi-operator
+````
+
+Build the image in minikube:
+````bash
+minikube image build -t comp535-nbody:ft .
+````
+
+Set volume directory with the correct permissions:
+````bash
+minikube ssh "sudo mkdir -p /tmp/results && sudo chown -R 1001:1001 /tmp/results"
+````
+
+Run the pods:
+````bash
+kubectl apply -f ft-demo.yaml
+````
+
+To see previous headless runs:
+````bash
+minikube ssh "cat /tmp/results/results.csv"
+````
+
+Rerun using:
+````bash
+kubectl delete -f ft-demo.yaml
+kubectl apply -f ft-demo.yaml      
+````
+
+Edit yaml file or create your own for custom runs!!
+
+## How to run the project on single machine
 
 1. [Linux](#linux)
 2. [Windows](#windows)
@@ -187,35 +234,6 @@ Mass: 0.625
 This is how you can use the `-f` argument:
 ````bash
 ./N-body -f path/to/file
-````
-
-## Minikube set up
-Install docker, kubectl and minikube to run the kubernetes node
-
-Start minikube:
-````bash
-minikube start
-````
-
-Add mpi-operator for mpi compatibility:
-````bash
-kubectl apply --server-side -f https://raw.githubusercontent.com/kubeflow/mpi-operator/v0.8.2/deploy/v2beta1/mpi-operator.yaml
-````
-
-Verify CRD and controller pod are ready:
-````bash
-kubectl get crd mpijobs.kubeflow.org
-kubectl get pods -n mpi-operator
-````
-
-Build the image in minikube:
-````bash
-minikube image build -t comp535-Nbody:1.0 .
-````
-
-Run the pods:
-````bash
-kubectl apply -f test-mpi.yaml
 ````
 
 
