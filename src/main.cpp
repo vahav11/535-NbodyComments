@@ -163,6 +163,7 @@ int runHeadless(ArgumentsParser &args, int rank, int worldSize, glm::vec3 worldD
             << simulation->getNumParticles() << "," << stepsRun << "," << seconds << "," << stepsPerSecond << ","
             << simulation->getCheckpointSeconds() << "\n";
         if (csv) std::cout << "[headless] added a line to " << csvPath << std::endl;
+                std::remove(((dirEnv ? std::string(dirEnv) + "/" : std::string("")) + "checkpoint.txt").c_str());
     }
     return 0;
 }
