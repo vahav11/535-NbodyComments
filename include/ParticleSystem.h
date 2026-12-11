@@ -12,6 +12,10 @@
 
 class ParticleSystem {
 public:
+    // COMP 535: when true, skip ALL OpenGL setup (no window / no GL context needed).
+    // Used by -headless runs and by MPI worker ranks (only rank 0 draws).
+    static inline bool headless = false;
+
     ParticleSystem(const std::vector<Particle> &particles, const bool usesGPU);
     ParticleSystem(ParticleSystem* other);
 

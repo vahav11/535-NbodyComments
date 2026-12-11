@@ -17,6 +17,10 @@ public:
     bool isBenchmark();
     std::string getFilePath();
     std::string getSaveFileName();
+    // COMP 535 additions
+    bool isHeadless();                    // -headless : no window, just compute (cluster / benchmarks)
+    unsigned long getMaxSteps();          // -steps N  : stop when the simulation reaches step N
+    unsigned long getCheckpointEvery();   // -ckpt N   : save a checkpoint every N steps (0 = off)
 private:
     Version version;
     InitializationType init;
@@ -25,6 +29,9 @@ private:
     float squaredSoftening;
     std::string filePath;
     std::string saveFileName;
+    bool headless = false;
+    unsigned long maxSteps = 0;
+    unsigned long checkpointEvery = 100;
 };
 
 
