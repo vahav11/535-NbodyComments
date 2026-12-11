@@ -19,8 +19,11 @@ ParticleSystem::ParticleSystem(const std::vector<Particle> &particles, const boo
         this->forces[i] = glm::vec4(0.f);
     }
 
-    this->createBuffers(usesGPU);
-	this->compileShaders();
+    // COMP 535: headless runs have no OpenGL context, so skip GPU buffers and shaders.
+    if (!ParticleSystem::headless) {
+        this->createBuffers(usesGPU);
+        this->compileShaders();
+    }
 }
 
 void ParticleSystem::compileShaders() {

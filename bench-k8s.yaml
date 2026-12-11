@@ -1,0 +1,85 @@
+# Scaling benchmark on the cluster: the SAME job runs with 1, 2, 3 and 4 worker pods
+# (one MPI process per pod) and adds one line per run to /results/results.csv.
+#
+#   minikube image build -t comp535-nbody:ft .        (only if you changed the code)
+#   minikube ssh "sudo mkdir -p /tmp/results && sudo chown -R 1001:1001 /tmp/results"
+#   kubectl apply -f bench-k8s.yaml
+#   kubectl logs -f job/nbody-bench-launcher
+#   minikube ssh "cat /tmp/results/results.csv"
+#   kubectl delete mpijob nbody-bench                  (clean up when done)
+#
+# Each worker is limited to 1 CPU. If the minikube node has fewer CPUs than workers,
+# the speedup stops growing there (start minikube with more: minikube start --cpus 6).
+apiVersion: kubeflow.org/v2beta1
+kind: MPIJob
+metadata:
+  name: nbody-bench
+spec:
+  slotsPerWorker: 1
+  sshAuthMountPath: /home/mpi/.ssh
+  runPolicy:
+    cleanPodPolicy: Running
+  mpiReplicaSpecs:
+    Launcher:
+      replicas: 1
+      template:
+        spec:
+          securityContext:
+            runAsUser: 1001
+            runAsGroup: 1001
+          containers:
+            - image: comp535-nbody:ft
+              name: mpi-launcher
+              imagePullPolicy: Never
+              env:
+                - name: OMP_NUM_THREADS
+                  value: "1"
+                - name: CHECKPOINT_DIR
+                  value: /results
+              command: ["/bin/sh", "-c"]
+              args:
+                - |
+                  for P in 1 2 3 4; do
+                    echo ">>> $P worker pod(s)"
+                    mpirun -x OMP_NUM_THREADS -x CHECKPOINT_DIR \
+                      --mca plm_rsh_args "-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null" \
+                      -np $P /app/N-body -v 8 -n 4000 -headless -steps 200 -ckpt 0
+                  done
+                  echo ">>> all runs done"; cat /results/results.csv
+              volumeMounts:
+                - name: storage
+                  mountPath: /results
+          volumes:
+            - name: storage
+              hostPath:
+                path: /tmp/results
+                type: DirectoryOrCreate
+    Worker:
+      replicas: 4
+      template:
+        spec:
+          securityContext:
+            runAsUser: 1001
+            runAsGroup: 1001
+          containers:
+            - image: comp535-nbody:ft
+              name: mpi-worker
+              imagePullPolicy: Never
+              env:
+                - name: OMP_NUM_THREADS
+                  value: "1"
+              resources:
+                requests:
+                  cpu: "250m"
+                  memory: "256Mi"
+                limits:
+                  cpu: "1"
+                  memory: "1Gi"
+              volumeMounts:
+                - name: storage
+                  mountPath: /results
+          volumes:
+            - name: storage
+              hostPath:
+                path: /tmp/results
+                type: DirectoryOrCreate

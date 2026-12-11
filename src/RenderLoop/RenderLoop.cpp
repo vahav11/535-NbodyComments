@@ -26,6 +26,9 @@ void RenderLoop::runLoop(std::shared_ptr<ParticleSimulation> particleSimulation)
         if (rank == 0) {
             glfwPollEvents();
             running = glfwWindowShouldClose(this->window.getWindow()) ? 0 : 1;
+            if (this->maxSteps > 0 && particleSimulation && particleSimulation->getStepCount() >= this->maxSteps) {
+                running = 0;   // -steps reached: stop by itself (stats print when the program exits)
+            }
             paused = this->pauseSimulation ? 1 : 0;
         }
 
@@ -58,6 +61,13 @@ void RenderLoop::runLoop(std::shared_ptr<ParticleSimulation> particleSimulation)
 
 void RenderLoop::setPauseSimulation(bool pause) {
     this->pauseSimulation = pause;
+}
+
+void RenderLoop::setMaxSteps(unsigned long steps) {
+    this->maxSteps = steps;
+    if (steps > 0) {
+        this->pauseSimulation = false;   // with -steps, start right away (no need to press Space)
+    }
 }
 
 int RenderLoop::getIteration() {

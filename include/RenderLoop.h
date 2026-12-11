@@ -17,11 +17,14 @@ public:
         return this->pauseSimulation;
     }
     int getIteration();
+    // COMP 535: stop on its own when the simulation reaches this step (0 = run until the window closes).
+    void setMaxSteps(unsigned long steps);
     ~RenderLoop();
 private:
     Window window;
     RenderTimer renderTimer;
-    bool pauseSimulation;
+    bool pauseSimulation = true;
+    unsigned long maxSteps = 0;
 };
 
 

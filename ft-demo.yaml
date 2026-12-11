@@ -1,0 +1,92 @@
+# Fault-tolerance demo: an MPIJob that saves checkpoints to /results and,
+# if it gets restarted after a crash, continues from the last checkpoint
+# instead of starting over.
+#
+#   1) build the new image:   minikube image build -t comp535-nbody:ft .
+#   2) let user 1001 write:   minikube ssh "sudo mkdir -p /tmp/results && sudo chown -R 1001:1001 /tmp/results"
+#   3) fresh start:           minikube ssh "sudo rm -f /tmp/results/checkpoint.txt /tmp/results/checkpoint.tmp"
+#   4) run:                   kubectl apply -f ft-demo.yaml
+#   5) watch:                 kubectl logs -f job/nbody-ft-launcher
+#   6) break it:              kubectl delete pod nbody-ft-worker-1
+#   7) watch it come back:    kubectl get pods -w      (then step 5 again)
+#   If it does not restart by itself:  kubectl delete mpijob nbody-ft  then  kubectl apply -f ft-demo.yaml
+#
+# Note: /results is a hostPath, so this only works on a ONE-node cluster (minikube).
+# On a real multi-node cluster you would use a shared volume (NFS / PersistentVolumeClaim) instead.
+apiVersion: kubeflow.org/v2beta1
+kind: MPIJob
+metadata:
+  name: nbody-ft
+spec:
+  slotsPerWorker: 1
+  sshAuthMountPath: /home/mpi/.ssh
+  runPolicy:
+    cleanPodPolicy: Running
+    backoffLimit: 6          # how many times the launcher may be restarted after a failure
+  mpiReplicaSpecs:
+    Launcher:
+      replicas: 1
+      template:
+        spec:
+          securityContext:
+            runAsUser: 1001
+            runAsGroup: 1001
+          containers:
+            - image: comp535-nbody:ft
+              name: mpi-launcher
+              imagePullPolicy: Never
+              env:
+                - name: OMP_NUM_THREADS
+                  value: "1"
+                - name: CHECKPOINT_DIR
+                  value: /results
+              command: ["/bin/sh", "-c"]
+              args:
+                - |
+                  if [ -f /results/checkpoint.txt ]; then
+                    echo ">>> Found /results/checkpoint.txt - RESUMING after a failure"
+                    START="-f /results/checkpoint.txt"
+                  else
+                    echo ">>> No checkpoint - fresh start"
+                    START="-n 3000"
+                  fi
+                  exec mpirun -x OMP_NUM_THREADS -x CHECKPOINT_DIR \
+                    --mca plm_rsh_args "-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null" \
+                    -np 4 /app/N-body -v 8 -headless -steps 10000 -ckpt 500 $START
+              volumeMounts:
+                - name: storage
+                  mountPath: /results
+          volumes:
+            - name: storage
+              hostPath:
+                path: /tmp/results
+                type: DirectoryOrCreate
+    Worker:
+      replicas: 4
+      template:
+        spec:
+          securityContext:
+            runAsUser: 1001
+            runAsGroup: 1001
+          containers:
+            - image: comp535-nbody:ft
+              name: mpi-worker
+              imagePullPolicy: Never
+              env:
+                - name: OMP_NUM_THREADS
+                  value: "1"
+              resources:
+                requests:            # small requests so 4 workers fit on a laptop-sized minikube
+                  cpu: "250m"
+                  memory: "256Mi"
+                limits:              # each worker still gets at most 1 CPU
+                  cpu: "1"
+                  memory: "1Gi"
+              volumeMounts:
+                - name: storage
+                  mountPath: /results
+          volumes:
+            - name: storage
+              hostPath:
+                path: /tmp/results
+                type: DirectoryOrCreate
