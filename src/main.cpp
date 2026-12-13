@@ -27,6 +27,14 @@
 
 #include "WindowInputManager.h"
 
+void freshStart(){
+    const char *dirEnv = std::getenv("CHECKPOINT_DIR");
+    const std::string checkPath = (dirEnv ? std::string(dirEnv) + "/" : std::string("")) + "checkpoint.txt";
+    const std::string checkTmpPath = (dirEnv ? std::string(dirEnv) + "/" : std::string("")) + "checkpoint.tmp";
+    std::remove(checkPath.c_str());
+    std::remove(checkTmpPath.c_str());
+}
+
 namespace {
 
 bool isGpuVersion(Version v) {
@@ -164,6 +172,7 @@ int runHeadless(ArgumentsParser &args, int rank, int worldSize, glm::vec3 worldD
             << simulation->getCheckpointSeconds() << "\n";
         if (csv) std::cout << "[headless] added a line to " << csvPath << std::endl;
     }
+    freshStart();
     return 0;
 }
 
@@ -230,6 +239,7 @@ int main(int argc, char *argv[])
 
     // Ensure simulation/OpenGL objects release before MPI_Finalize
     particleSimulation.reset();
+    freshStart();
     MPI_Finalize();
     return 0;
 }
